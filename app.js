@@ -12,7 +12,7 @@ function agreement(i,base){
  if(wanted&&wanted.i===i){f=wanted.f;pl=wanted.pl;who=wanted.who}
  return{who,f,pl,label:who+" ("+(f?"féminin":"masculin")+", "+(pl?"pluriel":"singulier")+")",expected:aux+" "+part+(f?"e":"")+(pl?"s":"")}}
 function start(){let vi=+$("verb").value,ti=+$("tense").value;round={vi,ti};done=false;$("prompt").textContent="Conjugate “"+V[vi].name+"”";$("meta").textContent=T[ti]+" · "+V[vi].type;$("answers").innerHTML="";$("hintbox").innerHTML="";$("feedback").innerHTML="";
-V[vi].forms[ti].forEach((a,i)=>{if(a==="—")return;let d=document.createElement("div");d.className="person";let g=ti===5&&V[vi].forms[5][0].startsWith("suis ")?agreement(i,a):null;d.row={i,g,label:g?g.label:P[i],expected:g?g.expected:a};d.innerHTML='<label>'+d.row.label+'</label><input autocomplete="off" spellcheck="false"><span></span>';$("answers").append(d)});
+V[vi].forms[ti].forEach((a,i)=>{if(a==="—")return;let d=document.createElement("div");d.className="person";let g=ti===5&&V[vi].forms[5][0].startsWith("suis ")?agreement(i,a):null;if(g)d.className="person agree";d.row={i,g,label:g?g.label:P[i],expected:g?g.expected:a};d.innerHTML='<label>'+d.row.label+'</label><input autocomplete="off" spellcheck="false"><span></span>';$("answers").append(d)});
 if([...$("answers").children].some(d=>d.row.g))$("meta").textContent+=" · make the past participle agree"}
 function norm(s){return s.trim().toLocaleLowerCase("fr").replace(/[’']/g,"'").replace(/\s+/g," ")}
 function randomDrill(){let vi,ti,n=0;do{vi=Math.floor(Math.random()*V.length);ti=Math.floor(Math.random()*T.length);n++}while(V[vi].forms[ti].every(x=>x==="—")&&n<100);$("verb").value=vi;$("tense").value=ti;start()}
