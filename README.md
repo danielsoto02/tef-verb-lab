@@ -13,3 +13,6 @@ Practice history and mistakes are saved in local browser storage on this device.
 - Tap **Random verb + tense** for a randomly selected verb and tense.
 - Tap **Check answers** to see each correct form and an explanation for mistakes.
 - Tap **New random drill** to start another random round.
+
+## Passé composé
+Passé composé is included as a sixth tense. The answer key uses masculine agreement for être verbs; change the participle ending for feminine or plural subjects where required. Sortir is treated as an intransitive verb and uses être.
