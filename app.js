@@ -7,11 +7,32 @@ function save(){localStorage.setItem("tefvl",JSON.stringify(db))}
 function start(){let vi=+$("verb").value,ti=+$("tense").value;round={vi,ti};done=false;$("prompt").textContent="Conjugate “"+V[vi].name+"”";$("meta").textContent=T[ti]+" · "+V[vi].type;$("answers").innerHTML="";$("hintbox").innerHTML="";$("feedback").innerHTML="";
 V[vi].forms[ti].forEach((a,i)=>{if(a==="—")return;let d=document.createElement("div");d.className="person";d.innerHTML='<label>'+P[i]+'</label><input autocomplete="off" spellcheck="false"><span></span>';$("answers").append(d)})}
 function norm(s){return s.trim().toLocaleLowerCase("fr").replace(/[’']/g,"'").replace(/\s+/g," ")}
-function check(){if(done)return;done=true;let score=0,total=0,miss=[];[...$("answers").children].forEach(d=>{let i=P.indexOf(d.querySelector("label").textContent),v=d.querySelector("input").value,expected=V[round.vi].forms[round.ti][i],out=d.querySelector("span");total++;if(norm(v)===norm(expected)){score++;out.textContent="Correct";out.className="good"}else{out.textContent="Expected: "+expected;out.className="bad";miss.push({verb:V[round.vi].name,tense:T[round.ti],pronoun:P[i],entered:v,expected})}});
-let key=round.vi+"-"+round.ti;db.streak[key]=score===total?(db.streak[key]||0)+1:0;db.history.unshift({verb:V[round.vi].name,tense:T[round.ti],score,total});db.history=db.history.slice(0,100);
-miss.forEach(m=>{let old=db.mistakes.find(x=>x.verb===m.verb&&x.tense===m.tense&&x.pronoun===m.pronoun);if(old){old.count++;old.entered=m.entered}else db.mistakes.push({...m,count:1})});save();
-$("feedback").innerHTML='<div class="hint"><b>'+score+'/'+total+'</b> correct. '+(score===total?'Perfect round! Mastery streak: '+db.streak[key]+'/3.':'Review each correction and try again.')+'</div>'}
-$("check").onclick=check;$("next").onclick=start;$("verb").onchange=start;$("tense").onchange=start;
+function randomDrill(){let vi,ti,n=0;do{vi=Math.floor(Math.random()*V.length);ti=Math.floor(Math.random()*T.length);n++}while(V[vi].forms[ti].every(x=>x==="—")&&n<100);$("verb").value=vi;$("tense").value=ti;start()}
+function explain(tense, entered, expected){
+ let note={
+ "Présent de l’indicatif":"Présent: check the present-tense stem and the ending for this subject.",
+ "Imparfait":"Imparfait: use the nous-form stem (remove -ons), then add -ais, -ais, -ait, -ions, -iez, or -aient.",
+ "Futur simple":"Futur simple: use the future stem and add -ai, -as, -a, -ons, -ez, or -ont.",
+ "Conditionnel présent":"Conditionnel: use the future stem with imparfait endings (-ais, -ais, -ait, -ions, -iez, -aient).",
+ "Subjonctif présent":"Subjonctif: check the subjunctive stem and the subject ending; some verbs have irregular stems."
+ }[tense]||"Check the stem and ending for this tense.";
+ let why=!entered.trim()?"You left this answer blank.":(/^(?:pourrais|voudrais|serais|aurais|ferais|devrais)/i.test(entered)&&tense==="Imparfait")?"This looks like a conditionnel présent form, but the requested tense is the imparfait.":(/rais$|rait$|rions$|riez$|raient$/i.test(entered)&&tense==="Futur simple")?"You used a conditionnel-style ending; the futur simple uses -ai, -as, -a, -ons, -ez, -ont.":(/rai$|ras$|ra$|rons$|rez$|ront$/i.test(entered)&&tense==="Conditionnel présent")?"This looks like futur simple; the conditionnel uses imparfait endings.":(/[éèê]/.test(expected)&&!/[éèê]/.test(entered))?"Check the accent: it is part of the correct spelling.":"The spelling or conjugation ending does not match the required form.";
+ return why+" "+note;
+}
+function check(){
+ if(done)return;done=true;let score=0,total=0,miss=[];
+ [...$("answers").children].forEach(d=>{
+  let i=P.indexOf(d.querySelector("label").textContent),v=d.querySelector("input").value,expected=V[round.vi].forms[round.ti][i],out=d.querySelector("span");total++;
+  if(norm(v)===norm(expected)){score++;out.textContent="✓ Correct";out.className="good"}
+  else{out.innerHTML='<b>✗ Correct answer: '+expected+'</b><br><small>'+explain(T[round.ti],v,expected)+'</small>';out.className="bad";miss.push({verb:V[round.vi].name,tense:T[round.ti],pronoun:P[i],entered:v,expected})}
+ });
+ let key=round.vi+"-"+round.ti;db.streak[key]=score===total?(db.streak[key]||0)+1:0;
+ db.history.unshift({verb:V[round.vi].name,tense:T[round.ti],score,total});db.history=db.history.slice(0,100);
+ miss.forEach(m=>{let old=db.mistakes.find(x=>x.verb===m.verb&&x.tense===m.tense&&x.pronoun===m.pronoun);if(old){old.count++;old.entered=m.entered}else db.mistakes.push({...m,count:1})});save();
+ $("feedback").innerHTML='<div class="hint"><b>Result: '+score+'/'+total+'</b><br>'+(score===total?'Perfect round! Mastery streak: '+db.streak[key]+'/3.':'Corrections and explanations are shown beside each answer. Review them, then start another random drill.')+'<div style="margin-top:12px"><button id="feedback-random">🎲 New random drill</button></div></div>';
+ $("feedback-random").onclick=randomDrill;
+}
+$("check").onclick=check;$("next").onclick=start;$("random").onclick=randomDrill;$("next-random").onclick=randomDrill;$("verb").onchange=start;$("tense").onchange=start;
 $("hint").onclick=()=>{let a=V[round.vi].forms[round.ti].filter(x=>x!=="—");$("hintbox").innerHTML='<div class="hint">Hint: one correct form is <b>'+a[Math.floor(Math.random()*a.length)]+'</b>.</div>'};
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("main>section").forEach(s=>s.classList.add("hidden"));$(b.dataset.tab).classList.remove("hidden");render()});
 function render(){$("mistake-list").innerHTML=db.mistakes.length?db.mistakes.map(m=>'<div class="entry"><b>'+m.verb+'</b> · '+m.tense+'<br>'+m.pronoun+': '+(m.entered||"(blank)")+' → <b>'+m.expected+'</b> · '+m.count+'x</div>').join(""):"No mistakes saved yet.";

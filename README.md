@@ -8,3 +8,8 @@
 5. Tap **⋮ → Install app** (or **Add to Home screen**).
 
 Practice history and mistakes are saved in local browser storage on this device. They do not sync between devices. The app caches its core files for offline use after the first successful visit. This is an independent study tool, not an official TEF product.
+
+## Random drill and correction flow
+- Tap **Random verb + tense** for a randomly selected verb and tense.
+- Tap **Check answers** to see each correct form and an explanation for mistakes.
+- Tap **New random drill** to start another random round.
