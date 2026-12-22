@@ -4,8 +4,16 @@ const P=["je","tu","il / elle / on","nous","vous","ils / elles"],T=["Présent de
 let db=JSON.parse(localStorage.getItem("tefvl")||'{"history":[],"mistakes":[],"streak":{}}'),round=null,done=false;
 V.forEach((v,i)=>$("verb").add(new Option(v.name,i)));T.forEach((t,i)=>$("tense").add(new Option(t,i)));
 function save(){localStorage.setItem("tefvl",JSON.stringify(db))}
+// Passé composé with être: the participle agrees, so each line states gender and number.
+let wanted=null;
+function agreement(i,base){
+ let [aux,part]=base.split(" ");part=part.replace(/s$/,"");let f=Math.random()<.5,pl=i===3||i===5||(i===4&&Math.random()<.5);
+ let who=i===2?(f?"elle":"il"):i===5?(f?"elles":"ils"):P[i];
+ if(wanted&&wanted.i===i){f=wanted.f;pl=wanted.pl;who=wanted.who}
+ return{who,f,pl,label:who+" ("+(f?"féminin":"masculin")+", "+(pl?"pluriel":"singulier")+")",expected:aux+" "+part+(f?"e":"")+(pl?"s":"")}}
 function start(){let vi=+$("verb").value,ti=+$("tense").value;round={vi,ti};done=false;$("prompt").textContent="Conjugate “"+V[vi].name+"”";$("meta").textContent=T[ti]+" · "+V[vi].type;$("answers").innerHTML="";$("hintbox").innerHTML="";$("feedback").innerHTML="";
-V[vi].forms[ti].forEach((a,i)=>{if(a==="—")return;let d=document.createElement("div");d.className="person";d.innerHTML='<label>'+P[i]+'</label><input autocomplete="off" spellcheck="false"><span></span>';$("answers").append(d)})}
+V[vi].forms[ti].forEach((a,i)=>{if(a==="—")return;let d=document.createElement("div");d.className="person";let g=ti===5&&V[vi].forms[5][0].startsWith("suis ")?agreement(i,a):null;d.row={i,g,label:g?g.label:P[i],expected:g?g.expected:a};d.innerHTML='<label>'+d.row.label+'</label><input autocomplete="off" spellcheck="false"><span></span>';$("answers").append(d)});
+if([...$("answers").children].some(d=>d.row.g))$("meta").textContent+=" · make the past participle agree"}
 function norm(s){return s.trim().toLocaleLowerCase("fr").replace(/[’']/g,"'").replace(/\s+/g," ")}
 function randomDrill(){let vi,ti,n=0;do{vi=Math.floor(Math.random()*V.length);ti=Math.floor(Math.random()*T.length);n++}while(V[vi].forms[ti].every(x=>x==="—")&&n<100);$("verb").value=vi;$("tense").value=ti;start()}
 function explain(tense, entered, expected){
@@ -20,12 +28,13 @@ function explain(tense, entered, expected){
  let why=!entered.trim()?"You left this answer blank.":(/^(?:pourrais|voudrais|serais|aurais|ferais|devrais)/i.test(entered)&&tense==="Imparfait")?"This looks like a conditionnel présent form, but the requested tense is the imparfait.":(/rais$|rait$|rions$|riez$|raient$/i.test(entered)&&tense==="Futur simple")?"You used a conditionnel-style ending; the futur simple uses -ai, -as, -a, -ons, -ez, -ont.":(/rai$|ras$|ra$|rons$|rez$|ront$/i.test(entered)&&tense==="Conditionnel présent")?"This looks like futur simple; the conditionnel uses imparfait endings.":(/[éèê]/.test(expected)&&!/[éèê]/.test(entered))?"Check the accent: it is part of the correct spelling.":"The spelling or conjugation ending does not match the required form.";
  return why+" "+note;
 }
+function agreementNote(g){return "With être, the past participle agrees with the subject. Here it is "+(g.f?"féminin":"masculin")+" "+(g.pl?"pluriel":"singulier")+": "+(g.f&&g.pl?"add -es.":g.f?"add -e.":g.pl?"add -s.":"add no ending.")+" Also check the form of être and the accents."}
 function check(){
  if(done)return;done=true;let score=0,total=0,miss=[];
  [...$("answers").children].forEach(d=>{
-  let i=P.indexOf(d.querySelector("label").textContent),v=d.querySelector("input").value,expected=V[round.vi].forms[round.ti][i],out=d.querySelector("span");total++;
+  let {g,label,expected}=d.row,v=d.querySelector("input").value,out=d.querySelector("span");total++;
   if(norm(v)===norm(expected)){score++;out.textContent="✓ Correct";out.className="good"}
-  else{out.innerHTML='<b>✗ Correct answer: '+expected+'</b><br><small>'+explain(T[round.ti],v,expected)+'</small>';out.className="bad";miss.push({verb:V[round.vi].name,tense:T[round.ti],pronoun:P[i],entered:v,expected})}
+  else{out.innerHTML='<b>✗ Correct answer: '+expected+'</b><br><small>'+(g?agreementNote(g):explain(T[round.ti],v,expected))+'</small>';out.className="bad";miss.push({verb:V[round.vi].name,tense:T[round.ti],pronoun:label,entered:v,expected,agree:g&&{i:d.row.i,f:g.f,pl:g.pl,who:g.who}})}
  });
  let key=round.vi+"-"+round.ti;db.streak[key]=score===total?(db.streak[key]||0)+1:0;
  db.history.unshift({verb:V[round.vi].name,tense:T[round.ti],score,total});db.history=db.history.slice(0,100);
@@ -34,12 +43,12 @@ function check(){
  $("feedback-random").onclick=randomDrill;
 }
 $("check").onclick=check;$("next").onclick=start;$("random").onclick=randomDrill;$("next-random").onclick=randomDrill;$("verb").onchange=start;$("tense").onchange=start;
-$("hint").onclick=()=>{let a=V[round.vi].forms[round.ti].filter(x=>x!=="—");$("hintbox").innerHTML='<div class="hint">Hint: one correct form is <b>'+a[Math.floor(Math.random()*a.length)]+'</b>.</div>'};
+$("hint").onclick=()=>{let a=[...$("answers").children].map(d=>d.row.label+": "+d.row.expected);$("hintbox").innerHTML='<div class="hint">Hint: one correct form is <b>'+a[Math.floor(Math.random()*a.length)]+'</b>.</div>'};
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("main>section").forEach(s=>s.classList.add("hidden"));$(b.dataset.tab).classList.remove("hidden");render()});
 function render(){$("mistake-list").innerHTML=db.mistakes.length?db.mistakes.map(m=>'<div class="entry"><b>'+m.verb+'</b> · '+m.tense+'<br>'+m.pronoun+': '+(m.entered||"(blank)")+' → <b>'+m.expected+'</b> · '+m.count+'x</div>').join(""):"No mistakes saved yet.";
 let total=db.history.reduce((a,h)=>a+h.total,0),correct=db.history.reduce((a,h)=>a+h.score,0);$("stats").innerHTML='<div><b>'+db.history.length+'</b><br>Rounds</div><div><b>'+(total?Math.round(correct/total*100):0)+'%</b><br>Accuracy</div><div><b>'+db.mistakes.length+'</b><br>Tracked mistakes</div>';
 $("history").innerHTML=db.history.slice(0,15).map(h=>'<div class="entry">'+h.verb+' · '+h.tense+' — <b>'+h.score+'/'+h.total+'</b></div>').join("")||"No rounds yet.";
 $("verb-list").innerHTML=V.map(v=>'<div class="entry"><b>'+v.name+'</b> — '+v.type+'</div>').join("")}
-$("retry").onclick=()=>{if(!db.mistakes.length)return;let m=db.mistakes[Math.floor(Math.random()*db.mistakes.length)],vi=V.findIndex(v=>v.name===m.verb);$("verb").value=vi;$("tense").value=T.indexOf(m.tense);document.querySelector('[data-tab="practice"]').click();start()};
+$("retry").onclick=()=>{if(!db.mistakes.length)return;let m=db.mistakes[Math.floor(Math.random()*db.mistakes.length)],vi=V.findIndex(v=>v.name===m.verb);$("verb").value=vi;$("tense").value=T.indexOf(m.tense);wanted=m.agree||null;document.querySelector('[data-tab="practice"]').click();start();wanted=null};
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js"));
 start();render();

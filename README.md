@@ -15,4 +15,4 @@ Practice history and mistakes are saved in local browser storage on this device.
 - Tap **New random drill** to start another random round.
 
 ## Passé composé
-Passé composé is included as a sixth tense. The answer key uses masculine agreement for être verbs; change the participle ending for feminine or plural subjects where required. Sortir is treated as an intransitive verb and uses être.
+Passé composé is included as a sixth tense. For être verbs, each line states the gender and number (chosen at random), and the past participle must agree. Sortir is treated as an intransitive verb and uses être.
