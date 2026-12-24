@@ -16,3 +16,6 @@ Practice history and mistakes are saved in local browser storage on this device.
 
 ## Passé composé
 Passé composé is included as a sixth tense. For être verbs, each line states the gender and number (chosen at random), and the past participle must agree. Sortir is treated as an intransitive verb and uses être.
+
+## Expanded verb library
+Includes 80 frequently used verbs: 40 regular and 40 irregular, across présent, imparfait, futur simple, conditionnel présent, subjonctif présent and passé composé.
